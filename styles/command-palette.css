@@ -1,0 +1,244 @@
+/* Command Palette and Quick Open
+   VS Code sets layout and theme styles inline. Keep overrides scoped to floating
+   Quick Input widgets so anchored pickers retain their own positioning. */
+
+/* A typed number lets the mask and its shadow animate together. The shadow
+   pseudo-element inherits the current value from the list. */
+@property --palette-scroll-progress {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
+/* Place the backdrop outside the rounded panel so it can fill the window.
+   VS Code hides a reused picker by setting display: none on the widget. */
+.monaco-workbench:has(.quick-input-widget[style]:not(
+    .quick-input-widget-overlay, .no-drag, [hidden],
+    [style*="display: none"], [style*="display:none"]
+))::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2549;
+    background: var(--palette-backdrop-color, rgb(21 20 29 / 54%));
+    backdrop-filter: blur(var(--palette-backdrop-blur, 7px));
+}
+
+.monaco-workbench .quick-input-widget:not(.quick-input-widget-overlay, .no-drag) {
+    /* Resolve shared defaults once, including when variables.css is missing. */
+    --palette-spacing: var(--palette-padding, clamp(8px, 1.8vw, 19px));
+    --palette-ink: var(--palette-text-color, #f0eff7);
+    --palette-font: var(--palette-font-family, var(--monaco-monospace-font, "SFMono-Regular", Consolas, monospace));
+
+    /* Auto margins keep the panel centered as the result count changes.
+       Avoid a transform here because Monaco positions item hovers in the viewport. */
+    position: fixed !important;
+    inset: 0 !important;
+    height: fit-content !important;
+    margin: auto !important;
+    translate: none !important;
+    transform: none !important;
+    will-change: auto !important;
+    animation: none !important;
+    box-sizing: border-box !important;
+    width: min(var(--palette-max-width, 754px), 92vw) !important;
+    max-width: 92vw !important;
+    padding: var(--palette-spacing) !important;
+    border: 0 !important;
+    border-radius: var(--palette-border-radius, 22px) !important;
+    outline: none !important;
+    background: var(--palette-background, linear-gradient(175deg, #302d3e, #292a37 42%, #23212b)) !important;
+    backdrop-filter: none !important;
+    box-shadow: var(--palette-shadow, 0 15px 32px rgb(0 0 0 / 32%), 0 3px 8px rgb(0 0 0 / 13%)) !important;
+    overflow: hidden !important;
+    z-index: 2550 !important;
+    color: var(--palette-ink) !important;
+
+    /* Prevent theme decorations from drawing square edges over the panel. */
+    &::before, &::after {
+        content: none !important;
+    }
+
+    /* Search field */
+    & .quick-input-header {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+    }
+
+    & .quick-input-box {
+        min-width: 0 !important;
+    }
+
+    & .quick-input-filter .monaco-inputbox {
+        background: var(--palette-input-background, #212329) !important;
+        color: var(--palette-ink) !important;
+        border-radius: var(--palette-input-radius, 12px) !important;
+        padding: clamp(5px, 1.5vh, 12px) 13px !important;
+        box-sizing: border-box !important;
+        box-shadow: var(--palette-input-shadow, inset 0 2px 6px rgb(0 0 0 / 17%)) !important;
+        font: var(--palette-input-font-size, 16px)/1.5 var(--palette-font) !important;
+
+        /* Leave validation borders under VS Code's control. */
+        &:not(.error, .warning, .info) {
+            border-color: transparent !important;
+            outline: none !important;
+        }
+
+        & input {
+            color: var(--palette-ink) !important;
+            background: transparent !important;
+            font-family: var(--palette-font) !important;
+            font-size: var(--palette-input-font-size, 16px) !important;
+            line-height: 24px !important;
+            height: 24px !important;
+            padding-block: 0 !important;
+            padding-left: 2px !important;
+            display: block !important;
+        }
+
+        & input::placeholder {
+            color: var(--palette-placeholder-color, #a3a2af) !important;
+            opacity: 1 !important;
+        }
+    }
+
+    /* The progress bar occupies the gap without increasing its height. */
+    & .quick-input-progress.monaco-progress-container {
+        height: 2px !important;
+        margin-bottom: -2px !important;
+    }
+
+    & .quick-input-list {
+        margin-top: var(--palette-spacing) !important;
+        padding: 0 !important;
+    }
+
+    & :is(.quick-input-list, .monaco-list, .monaco-list-rows, .quick-input-titlebar) {
+        background-color: transparent !important;
+        color: var(--palette-ink) !important;
+    }
+
+    /* Monaco calculates virtual row positions. Only style their contents. */
+    & .monaco-list-row {
+        border-radius: var(--palette-row-radius, 5px) !important;
+        color: var(--palette-ink) !important;
+    }
+
+    & .monaco-list-row:hover {
+        background-color: var(--palette-hover-background, #313240) !important;
+    }
+
+    & .monaco-list .monaco-list-row:is(.focused, .selected, [aria-selected="true"]) {
+        background-color: var(--palette-selection-background, #353746) !important;
+        color: var(--palette-selection-text, white) !important;
+        outline: 1px solid var(--palette-selection-outline, rgb(209 210 255 / 13%)) !important;
+        outline-offset: -1px !important;
+    }
+
+    & .monaco-list-row .label-name {
+        font-family: var(--palette-font) !important;
+        font-size: var(--palette-row-font-size, 1.08em) !important;
+    }
+
+    & .monaco-list-row .label-description {
+        color: var(--palette-description-color, #c5c4d2) !important;
+        opacity: 1 !important;
+    }
+
+    & .monaco-list-row .highlight {
+        color: var(--palette-highlight-color, #b6ccff) !important;
+    }
+
+    & .monaco-scrollable-element > .scrollbar.vertical > .slider {
+        background: var(--palette-scrollbar-color, rgb(210 210 232 / 38%)) !important;
+        border-radius: 4px !important;
+        width: var(--palette-scrollbar-width, 3px) !important;
+        left: auto !important;
+        right: 0 !important;
+    }
+
+    /* Command rows have a Configure Keybinding gear. Restrict the cleanup
+       to those rows so Quick Open keeps its file actions and group labels. */
+    & .quick-input-list .monaco-list-row:has(.quick-input-list-entry-action-bar .codicon-gear) {
+        /* Use the visible result index because Monaco reuses DOM nodes. */
+        --recent-rank: attr(data-index type(<number>), 0);
+
+        & .quick-input-list-entry {
+            border-top: 0 !important;
+        }
+
+        & .quick-input-list-entry-keybinding,
+        & .quick-input-list-separator,
+        & .quick-input-list-entry-action-bar .action-item:has(.codicon-gear, .codicon-close) {
+            display: none !important;
+        }
+
+        /* Only commands with the Remove from Recently Used action get a dot.
+           The dot is decorative and never removes a command from history. */
+        & .quick-input-list-entry:has(.quick-input-list-entry-action-bar .codicon-close)::after {
+            content: "";
+            flex: 0 0 var(--palette-recent-dot-size, 7px);
+            height: var(--palette-recent-dot-size, 7px);
+            align-self: center;
+            margin: 0 8px;
+            border-radius: 50%;
+            background-color: var(--palette-recent-dot-color, #b6ccff);
+            opacity: calc(.22 + .78 / (1 + var(--recent-rank) * .32));
+            pointer-events: none;
+        }
+
+        &[data-index="0"] .quick-input-list-entry::after {
+            box-shadow: var(--palette-recent-dot-glow, 0 0 6px rgb(182 204 255 / 45%));
+        }
+    }
+
+    /* Scroll fade. The script writes a unitless value between zero and one.
+       Until the script is active, the list stays fully readable. */
+    & .quick-input-list .monaco-list {
+        --palette-scroll-progress: 0;
+        --fade-height: var(--palette-fade-height, 20px);
+        --fade-radius: var(--palette-fade-radius, 12px);
+
+        position: relative;
+        max-height: min(55vh, var(--palette-max-height, 390px)) !important;
+        padding-bottom: 0 !important;
+        transition: --palette-scroll-progress var(--palette-fade-duration, 90ms) ease-out;
+
+        /* The second mask keeps the scrollbar visible at the upper edge. */
+        mask-image:
+            linear-gradient(to bottom, rgb(0 0 0 / calc(1 - var(--palette-scroll-progress))), black var(--fade-height)),
+            linear-gradient(to left, black 8px, transparent 12px);
+
+        /* Avoid stacking the native scroll shadow on top of the custom fade. */
+        & .monaco-scrollable-element > .shadow.top {
+            box-shadow: none !important;
+            background: transparent !important;
+        }
+
+        /* Taper the right edge before it reaches the history indicators. */
+        &::after {
+            content: "";
+            position: absolute;
+            inset: 0 auto auto 0;
+            width: var(--palette-fade-width, min(390px, 85%));
+            height: var(--fade-height);
+            border-radius: var(--fade-radius) var(--fade-radius) 0 0;
+            mask-image: linear-gradient(to right,
+                transparent, black var(--palette-fade-edge, 16px),
+                black 68%, rgb(0 0 0 / 84%) 76%,
+                rgb(0 0 0 / 50%) 84%, rgb(0 0 0 / 16%) 92%, transparent);
+            z-index: 15;
+            pointer-events: none;
+            background: var(--palette-fade-background, linear-gradient(to bottom,
+                rgb(24 23 34 / 80%), rgb(30 29 42 / 48%) 36%,
+                rgb(37 36 50 / 15%) 75%, transparent));
+            opacity: var(--palette-scroll-progress);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
+}
