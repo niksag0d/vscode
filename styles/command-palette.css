@@ -10,6 +10,12 @@
     initial-value: 0;
 }
 
+@property --palette-bottom-progress {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
 /* Place the backdrop outside the rounded panel so it can fill the window.
    VS Code hides a reused picker by setting display: none on the widget. */
 .monaco-workbench:has(.quick-input-widget[style]:not(
@@ -19,7 +25,11 @@
     content: "";
     position: fixed;
     inset: 0;
-    pointer-events: none;
+    /* Catch outside clicks on the backdrop. The picker stays one layer above it. */
+    pointer-events: auto;
+    cursor: default;
+    user-select: none;
+    -webkit-app-region: no-drag;
     z-index: 2549;
     background: var(--palette-backdrop-color, rgb(21 20 29 / 54%));
     backdrop-filter: blur(var(--palette-backdrop-blur, 7px));
@@ -110,7 +120,12 @@
         margin-bottom: -2px !important;
     }
 
+    & .quick-input-list .quick-input-list-entry {
+        padding-left: 2px !important;
+    }
+
     & .quick-input-list {
+        margin-left: -6px !important;
         margin-top: var(--palette-spacing) !important;
         padding: 0 !important;
     }
@@ -198,17 +213,24 @@
        Until the script is active, the list stays fully readable. */
     & .quick-input-list .monaco-list {
         --palette-scroll-progress: 0;
+        --palette-bottom-progress: 0;
         --fade-height: var(--palette-fade-height, 20px);
         --fade-radius: var(--palette-fade-radius, 12px);
 
         position: relative;
         max-height: min(55vh, var(--palette-max-height, 390px)) !important;
         padding-bottom: 0 !important;
-        transition: --palette-scroll-progress var(--palette-fade-duration, 90ms) ease-out;
+        transition:
+            --palette-scroll-progress var(--palette-fade-duration, 90ms) ease-out,
+            --palette-bottom-progress var(--palette-fade-duration, 90ms) ease-out;
 
-        /* The second mask keeps the scrollbar visible at the upper edge. */
+        /* The second mask keeps the scrollbar visible at both edges. */
         mask-image:
-            linear-gradient(to bottom, rgb(0 0 0 / calc(1 - var(--palette-scroll-progress))), black var(--fade-height)),
+            linear-gradient(to bottom,
+                rgb(0 0 0 / calc(1 - var(--palette-scroll-progress))),
+                black min(50%, var(--fade-height)),
+                black max(50%, calc(100% - var(--fade-height))),
+                rgb(0 0 0 / calc(1 - var(--palette-bottom-progress)))),
             linear-gradient(to left, black 8px, transparent 12px);
 
         /* Avoid stacking the native scroll shadow on top of the custom fade. */
@@ -218,7 +240,7 @@
         }
 
         /* Taper the right edge before it reaches the history indicators. */
-        &::after {
+        &::before, &::after {
             content: "";
             position: absolute;
             inset: 0 auto auto 0;
@@ -234,7 +256,17 @@
             background: var(--palette-fade-background, linear-gradient(to bottom,
                 rgb(24 23 34 / 80%), rgb(30 29 42 / 48%) 36%,
                 rgb(37 36 50 / 15%) 75%, transparent));
+        }
+
+        &::after {
             opacity: var(--palette-scroll-progress);
+        }
+
+        /* Mirror the top shadow but keep the horizontal taper on the right. */
+        &::before {
+            inset: auto auto 0 0;
+            transform: scaleY(-1);
+            opacity: var(--palette-bottom-progress);
         }
 
         @media (prefers-reduced-motion: reduce) {
