@@ -28,8 +28,12 @@
     --palette-highlight-color: #b6ccff;
     --palette-placeholder-color: #a3a2af;
 
+    /* Global typography */
+    --font-mono: "Geist Mono", Consolas, monospace;
+    --font-sans: "Geist", "Segoe UI", sans-serif;
+
     /* Keep text small enough for Monaco's virtual row height. */
-    --palette-font-family: var(--monaco-monospace-font, "SFMono-Regular", Consolas, monospace);
+    --palette-font-family: var(--font-mono);
     --palette-input-font-size: 16px;
     --palette-row-font-size: 1.08em;
 

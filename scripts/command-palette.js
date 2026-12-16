@@ -4,6 +4,7 @@
     'use strict';
 
     const CONFIG = {
+        historyRows: 5,       // Keep the CSS indices 0–4 in sync.
         fadeRows: 2,           // Full shadow after two standard rows have scrolled past.
         fallbackRowHeight: 22 // CSS pixels, used only before Monaco has measured a row.
     };
@@ -36,6 +37,65 @@
         let viewportHeight = 0;
         let contentHeight = 0;
 
+        // Treat quotes and whitespace alone as empty without editing the search query.
+        function getSearchField() {
+            return picker.querySelector('.quick-input-filter :is(input, textarea)');
+        }
+
+        function isEmptyQuery(field) {
+            return field?.value.replace(/"/g, '').trim() === '';
+        }
+
+        // Quick Open and the Command Palette share a widget. Read the actual
+        // value because deleting ">" often reuses the same input and list.
+        function syncHistory() {
+            const field = getSearchField();
+            const empty = isEmptyQuery(field) && !picker.matches('.no-drag, .quick-input-widget-overlay');
+            const fileMode = empty && rows && (
+                /search files|go to file/i.test(field.placeholder + ' ' + field.getAttribute('aria-label')) ||
+                rows.querySelector('.codicon-split-horizontal, .codicon-split-vertical, .dirty-anything, [aria-label*="Remove from Recently Opened" i]')
+            );
+            picker.toggleAttribute('data-file-history', Boolean(fileMode));
+            if (fileMode) {
+                const height = CONFIG.historyRows * rowHeight + 'px';
+                if (picker.style.getPropertyValue('--file-history-height') !== height) {
+                    picker.style.setProperty('--file-history-height', height);
+                }
+            }
+        }
+
+        picker.addEventListener('input', () => { syncHistory(); updateFade(); }, true);
+        picker.addEventListener('focusin', syncHistory, true);
+
+        // Keep Monaco from scrolling behind the preview. Typing restores native input.
+        function isPreview() {
+            return picker.hasAttribute('data-file-history') && list && isEmptyQuery(getSearchField());
+        }
+
+        function block(event) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+
+        picker.addEventListener('wheel', event => {
+            if (isPreview() && !event.ctrlKey && !event.metaKey) block(event);
+        }, { capture: true, passive: false });
+
+        // Use the focused logical row rather than the order of recycled DOM nodes.
+        picker.addEventListener('keydown', event => {
+            if (!isPreview() || event.isComposing || event.altKey) return;
+            const active = rows.querySelector('.monaco-list-row.focused') ||
+                rows.querySelector('.monaco-list-row[aria-selected="true"]');
+            const index = Number(active?.dataset.index ?? -1);
+            const last = CONFIG.historyRows - 1;
+            const cycle = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p';
+            const forward = event.key === 'ArrowDown' || (cycle && !event.shiftKey);
+            const backward = event.key === 'ArrowUp' || (cycle && event.shiftKey);
+            if ((forward && index >= last) || (backward && index <= 0) ||
+                ['PageDown', 'PageUp', 'End', 'Home'].includes(event.key) ||
+                (index > last && event.key === 'Enter')) block(event);
+        }, true);
+
         function setProgress(property, fraction) {
             const value = smoothstep(fraction).toFixed(4);
             if (list.style.getPropertyValue(property) !== value) {
@@ -45,6 +105,11 @@
 
         function updateFade() {
             if (!list || !rows) return;
+            if (picker.hasAttribute('data-file-history')) {
+                setProgress(progressProperty, 0);
+                setProgress(bottomProperty, 0);
+                return;
+            }
             // Monaco positions a virtual list using a negative top offset.
             // Count all results via its virtual height, including unrendered rows.
             const offset = Math.max(0, -parseFloat(rows.style.top) || 0);
@@ -76,6 +141,7 @@
             // Prefer the inline height to avoid a layout read on every scroll tick.
             const row = rows.querySelector(SELECTORS.firstRow) || rows.querySelector(SELECTORS.row);
             rowHeight = parseFloat(row?.style.height) || row?.offsetHeight || CONFIG.fallbackRowHeight;
+            syncHistory();
         }
 
         const scrollObserver = new MutationObserver(records => {
@@ -112,8 +178,12 @@
         // Recycled row contents do not require a new search while it is still attached.
         const structureObserver = new MutationObserver(() => {
             if (!rows || !picker.contains(rows)) bindRows();
+            syncHistory();
         });
-        structureObserver.observe(picker, { childList: true, subtree: true });
+        structureObserver.observe(picker, {
+            childList: true, subtree: true, attributes: true,
+            attributeFilter: ['placeholder', 'aria-label', 'hidden']
+        });
         bindRows();
     }
 

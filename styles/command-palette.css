@@ -112,6 +112,11 @@
             color: var(--palette-placeholder-color, #a3a2af) !important;
             opacity: 1 !important;
         }
+
+        /* Hide only the English Quick Open file search hint. */
+        & input[placeholder^="Search files" i]::placeholder {
+            opacity: 0 !important;
+        }
     }
 
     /* The progress bar occupies the gap without increasing its height. */
@@ -122,6 +127,51 @@
 
     & .quick-input-list .quick-input-list-entry {
         padding-left: 2px !important;
+    }
+
+    /* Offset the file icon and its label together. Keep the row and dots fixed. */
+    &[data-file-history] .quick-input-list-entry .monaco-icon-label,
+    & .quick-input-list-entry .monaco-icon-label.file-icon {
+        position: relative;
+        left: calc(-1 * var(--palette-file-offset, 3px)) !important;
+    }
+
+    /* Keep the native folder path just before the history dot. */
+    &[data-file-history] .quick-input-list-entry,
+    & .quick-input-list-entry:has(.monaco-icon-label.file-icon) {
+        & :is(.quick-input-list-entry-main, .quick-input-list-rows,
+              .quick-input-list-row, .quick-input-list-label, .monaco-icon-label,
+              .monaco-icon-label-container) {
+            flex: 1 1 auto !important;
+            min-width: 0 !important;
+        }
+
+        & .monaco-icon-label-container {
+            display: flex !important;
+            align-items: baseline;
+        }
+
+        /* Leave space for the file name on narrow screens. */
+        & .monaco-icon-label-container > :is(.monaco-icon-description-container, .label-description) {
+            margin-left: auto !important;
+            padding-left: 12px;
+            max-width: 45%;
+            min-width: 0;
+            text-align: right;
+            box-sizing: border-box;
+        }
+
+        & :is(.monaco-icon-name-container, .monaco-icon-description-container, .label-description) {
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        & .label-description {
+            display: block;
+            margin-left: 0;
+        }
     }
 
     & .quick-input-list {
@@ -174,25 +224,55 @@
         right: 0 !important;
     }
 
-    /* Command rows have a Configure Keybinding gear. Restrict the cleanup
-       to those rows so Quick Open keeps its file actions and group labels. */
-    & .quick-input-list .monaco-list-row:has(.quick-input-list-entry-action-bar .codicon-gear) {
-        /* Use the visible result index because Monaco reuses DOM nodes. */
-        --recent-rank: attr(data-index type(<number>), 0);
+    /* Keep shortcut bindings active, but hide the badges across Quick Access. */
+    & .quick-input-list .quick-input-list-entry-keybinding {
+        display: none !important;
+    }
 
+    /* Empty Quick Open is a fixed preview. A query restores the full list. */
+    &[data-file-history] .quick-input-list .monaco-list {
+        max-height: var(--file-history-height, 110px) !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        mask-image: none !important;
+        touch-action: none;
+
+        &::before, &::after,
+        & .scrollbar.vertical, & .shadow.top,
+        & .monaco-list-row[data-index]:not([data-index="0"], [data-index="1"],
+            [data-index="2"], [data-index="3"], [data-index="4"]) {
+            display: none !important;
+        }
+    }
+
+    /* Clean up command and file actions, preserving controls in other pickers.
+       Keep the native unsaved-file indicator separate from the history dot. */
+    & .quick-input-list .monaco-list-row:has(.quick-input-list-entry-action-bar :is(
+        .codicon-gear, .codicon-split-horizontal, .codicon-split-vertical,
+        .dirty-anything, [aria-label*="Remove from Recently" i]
+    )),
+    &[data-file-history] .quick-input-list .monaco-list-row:has(.quick-input-list-entry-action-bar .codicon-close) {
         & .quick-input-list-entry {
             border-top: 0 !important;
         }
 
-        & .quick-input-list-entry-keybinding,
         & .quick-input-list-separator,
-        & .quick-input-list-entry-action-bar .action-item:has(.codicon-gear, .codicon-close) {
+        & .quick-input-list-entry-action-bar .action-item:has(
+            .codicon-gear, .codicon-close, .codicon-split-horizontal, .codicon-split-vertical
+        ) {
             display: none !important;
         }
 
-        /* Only commands with the Remove from Recently Used action get a dot.
-           The dot is decorative and never removes a command from history. */
-        & .quick-input-list-entry:has(.quick-input-list-entry-action-bar .codicon-close)::after {
+        /* Monaco recycles rows. Use logical result indices, not DOM positions.
+           A removal action identifies a real history item. Never mark plain results. */
+        &[data-index="0"] { --recent-opacity: 1; --recent-glow: var(--palette-recent-dot-glow, 0 0 6px rgb(182 204 255 / 45%)); }
+        &[data-index="1"] { --recent-opacity: .81; }
+        &[data-index="2"] { --recent-opacity: .64; }
+        &[data-index="3"] { --recent-opacity: .48; }
+        &[data-index="4"] { --recent-opacity: .32; }
+
+        &:is([data-index="0"], [data-index="1"], [data-index="2"], [data-index="3"], [data-index="4"])
+        .quick-input-list-entry:has(.quick-input-list-entry-action-bar :is(.codicon-close, .dirty-anything, [aria-label*="Remove from Recently" i]))::after {
             content: "";
             flex: 0 0 var(--palette-recent-dot-size, 7px);
             height: var(--palette-recent-dot-size, 7px);
@@ -200,12 +280,9 @@
             margin: 0 8px;
             border-radius: 50%;
             background-color: var(--palette-recent-dot-color, #b6ccff);
-            opacity: calc(.22 + .78 / (1 + var(--recent-rank) * .32));
+            opacity: var(--recent-opacity);
+            box-shadow: var(--recent-glow, none);
             pointer-events: none;
-        }
-
-        &[data-index="0"] .quick-input-list-entry::after {
-            box-shadow: var(--palette-recent-dot-glow, 0 0 6px rgb(182 204 255 / 45%));
         }
     }
 
@@ -274,3 +351,4 @@
         }
     }
 }
+
