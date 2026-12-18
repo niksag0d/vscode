@@ -2,13 +2,14 @@
    Change these values, then run "Reload Custom CSS and JS".
    The component stylesheet also works with its built-in fallback values. */
 :root {
-    /* Keep the same spacing around the input and above the first result. */
+    /* Layout and spacing */
     --palette-max-width: 754px;
     --palette-max-height: 390px;
     --palette-padding: clamp(8px, 1.8vw, 19px);
     --palette-border-radius: 22px;
     --palette-input-radius: 12px;
     --palette-row-radius: 5px;
+    --palette-file-offset: 3px;
 
     /* Panel and backdrop */
     --palette-background: linear-gradient(175deg, #302d3e, #292a37 42%, #23212b);

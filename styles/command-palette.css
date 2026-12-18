@@ -129,12 +129,11 @@
         padding-left: 2px !important;
     }
 
-    /* Offset the file icon and its label together. Keep the row and dots fixed. */
-    &[data-file-history] .quick-input-list-entry .monaco-icon-label,
-    & .quick-input-list-entry .monaco-icon-label.file-icon {
-        position: relative;
-        left: calc(-1 * var(--palette-file-offset, 3px)) !important;
-    }
+/* Offset only file icons and their labels. */
+& .quick-input-list-entry .monaco-icon-label.file-icon {
+    position: relative;
+    left: calc(-1 * var(--palette-file-offset, 3px)) !important;
+}
 
     /* Keep the native folder path just before the history dot. */
     &[data-file-history] .quick-input-list-entry,

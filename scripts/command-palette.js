@@ -103,9 +103,18 @@
             }
         }
 
+        // Apply the initial mask before paint, even if results arrive asynchronously.
+        // On the first scroll, restore the duration inherited from variables.css.
+        let previousOffset = null;
+        function resetFadeTiming() {
+            previousOffset = null;
+            list?.style.setProperty('--palette-fade-duration', '0ms');
+        }
+
         function updateFade() {
             if (!list || !rows) return;
             if (picker.hasAttribute('data-file-history')) {
+                resetFadeTiming();
                 setProgress(progressProperty, 0);
                 setProgress(bottomProperty, 0);
                 return;
@@ -113,6 +122,14 @@
             // Monaco positions a virtual list using a negative top offset.
             // Count all results via its virtual height, including unrendered rows.
             const offset = Math.max(0, -parseFloat(rows.style.top) || 0);
+            if (!viewportHeight) {
+                resetFadeTiming();
+            } else {
+                if (previousOffset !== null && offset !== previousOffset) {
+                    list.style.removeProperty('--palette-fade-duration');
+                }
+                previousOffset = offset;
+            }
             const total = parseFloat(rows.style.height) || contentHeight;
             const range = Math.max(0, total - viewportHeight);
             const distance = Math.max(1, CONFIG.fadeRows * rowHeight);
@@ -156,12 +173,14 @@
             // A picker can replace its list when the provider or query changes.
             scrollObserver.disconnect();
             resizeObserver.disconnect();
+            list?.style.removeProperty('--palette-fade-duration');
             list?.style.removeProperty(bottomProperty);
             list?.style.removeProperty(progressProperty);
             rows = next;
             list = rows?.closest('.monaco-list');
             viewport = rows?.closest('.monaco-scrollable-element') || list;
             if (!list) return;
+            resetFadeTiming();
             resizeObserver.observe(list);
             resizeObserver.observe(viewport);
             resizeObserver.observe(rows);
